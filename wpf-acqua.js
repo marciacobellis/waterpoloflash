@@ -1,50 +1,24 @@
-
-const TILE = 128;
-
-// Caustiche: una texture ripetibile generata al volo, due strati che scorrono.
+// Caustiche ciano a pixel netti, due strati che scorrono
 class WaterEffect {
   constructor(scene) {
-    this.makeTexture(scene);
+    const tex = scene.textures.createCanvas('caustics', 64, 64), ctx = tex.getContext();
+    const T = Math.PI * 2 / 64;
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+      const n = Math.abs(Math.sin(2 * T * x + 1.6 * Math.sin(T * y)) +
+        Math.sin(3 * T * y + 1.6 * Math.sin(2 * T * x)) + Math.sin(2 * T * (x + y)));
+      if (n < 0.24) { ctx.fillStyle = n < 0.09 ? '#7ffcff' : '#16b7d8'; ctx.fillRect(x, y, 1, 1); }
+    }
+    tex.refresh();
     const shape = scene.make.graphics({ add: false });
     shape.fillPoints([project(0, 0), project(1, 0), project(1, 1), project(0, 1)], true);
     const mask = shape.createGeometryMask();
-
-    const h = POOL.nearY - POOL.farY;
-    this.layers = [0.2, 0.12].map((alpha, i) => scene.add
-      .tileSprite(0, POOL.farY, VIEW.width, h, 'caustics')
-      .setOrigin(0)
-      .setTileScale(i ? 1.6 : 1, i ? 0.8 : 0.55)   // schiacciate per la prospettiva
-      .setAlpha(alpha)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setDepth(LAYER.caustics)
-      .setMask(mask));
+    this.layers = [0.4, 0.2].map((a, i) => scene.add.tileSprite(0, POOL.farY, VIEW.width, POOL.nearY - POOL.farY, 'caustics')
+      .setOrigin(0).setTileScale(i ? 1.5 : 1, i ? 0.8 : 0.55).setAlpha(a)
+      .setBlendMode(Phaser.BlendModes.ADD).setDepth(20).setMask(mask));
   }
-
-  makeTexture(scene) {
-    if (scene.textures.exists('caustics')) return;
-    const tex = scene.textures.createCanvas('caustics', TILE, TILE);
-    const ctx = tex.getContext();
-    const T = Math.PI * 2 / TILE;
-    for (let y = 0; y < TILE; y++) {
-      for (let x = 0; x < TILE; x++) {
-        const n = Math.abs(
-          Math.sin(2 * T * x + 1.4 * Math.sin(T * y)) +
-          Math.sin(3 * T * y + 1.4 * Math.sin(2 * T * x)) +
-          Math.sin(2 * T * (x + y)));
-        if (n < 0.2) {
-          ctx.fillStyle = n < 0.07 ? '#c8fbff' : '#4fc4dd';
-          ctx.fillRect(x, y, 1, 1);
-        }
-      }
-    }
-    tex.refresh();
-  }
-
-  update(time) {
-    const [a, b] = this.layers;
-    a.tilePositionX = time * 0.006;
-    a.tilePositionY = Math.sin(time * 0.0006) * 6;
-    b.tilePositionX = -time * 0.004;
-    b.tilePositionY = time * 0.002;
+  update(t) {
+    this.layers[0].tilePositionX = t * 0.006;
+    this.layers[1].tilePositionX = -t * 0.004;
+    this.layers[1].tilePositionY = t * 0.002;
   }
 }

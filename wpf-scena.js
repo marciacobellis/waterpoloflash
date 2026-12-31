@@ -2,136 +2,204 @@ class MainScene extends Phaser.Scene {
   constructor() { super('main'); }
 
   create() {
-    this.rng = new Phaser.Math.RandomDataGenerator(['lido']);
-    this.drawArena();
-    this.drawPool();
-    this.water = new WaterEffect(this);
-    this.drawRopes();
-    this.drawGoal(0.05, -1);
-    this.drawGoal(0.95, 1);
     for (const key in IMG) this.textures.addImage(key, IMG[key]);
-    this.makeSwimmers();
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,LEFT,DOWN,RIGHT,SHIFT,SPACE,E');
-    this.add.text(640, 690, 'WASD/frecce: nuota · Shift: scatto · Spazio: palla in mano · E: difesa', {
-      fontFamily: 'sans-serif', fontSize: '18px', color: '#4a1020' }).setOrigin(0.5).setDepth(LAYER.front);
+    Art.arena(this);
+    this.water = new WaterEffect(this);
+    const spots = [[34, 130], [175, 55], [215, 130], [175, 205], [260, 90], [262, 175], [130, 130]];
+    this.players = [0, 1].flatMap(t => spots.map(([x, y], i) => ({
+      x: t ? 600 - x : x, y: y + t * 8, home: { x: t ? 600 - x : x, y: y + t * 8 },
+      team: t ? 'ospiti' : 'casa', face: t ? -1 : 1, keeper: i === 0, phase: i + t * 2,
+      cool: 0, hold: 0, jump: 0, stamina: 100, moving: false,
+      img: this.add.image(0, 0, 'portiere_casa'),
+      num: this.add.text(0, 0, String(i + 1), { fontFamily: 'monospace', fontSize: '8px', color: '#ffe27a' }).setOrigin(0.5),
+    })));
+    this.me = this.players[2];
+    this.ball = new Ball(this);
+    this.ball.owner = this.me;
+    this.under = this.add.graphics().setDepth(31);
+    this.foam = this.add.graphics().setDepth(2000);
+    this.bar = this.add.graphics().setDepth(2100);
+    this.drops = [];
+    this.refs = [this.add.graphics().setDepth(1), this.add.graphics().setDepth(3000)];
+    this.msg = this.add.text(320, 130, '', { fontFamily: 'monospace', fontSize: '28px', color: '#ffc93c',
+      stroke: '#10060f', strokeThickness: 5 }).setOrigin(0.5).setDepth(3100);
+    this.add.text(320, 352, 'WASD nuota · Shift scatto · Spazio passa/cambia · tieni Invio o click: tiro/muro', {
+      fontFamily: 'monospace', fontSize: '9px', color: '#10060f' }).setOrigin(0.5).setDepth(3000);
+    this.score = { casa: 0, ospiti: 0 };
+    this.charge = null;
+    this.pause = 0;
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,LEFT,DOWN,RIGHT,SHIFT');
+    const kb = this.input.keyboard;
+    kb.addCapture('SPACE,ENTER,UP,DOWN,LEFT,RIGHT');
+    kb.on('keydown-SPACE', e => { if (!e.repeat) this.passOrSwitch(); });
+    kb.on('keydown-ENTER', e => { if (!e.repeat) this.press(); });
+    kb.on('keyup-ENTER', () => this.release());
+    this.input.on('pointerdown', () => this.press());
+    this.input.on('pointerup', () => this.release());
+    this.game.events.on('blur', () => this.charge = null);
   }
 
-  // Lido al tramonto: cielo sfumato, colline, tribuna coperta, pubblico
-  drawArena() {
-    const g = this.add.graphics();
-    g.fillGradientStyle(0x2c1650, 0x2c1650, 0xffa46b, 0xffa46b).fillRect(0, 0, 1280, 120);
-    g.fillStyle(0xffd99a).fillCircle(1050, 74, 34);
-    for (let x = -60; x < 1340; x += 150) g.fillStyle(0x4b2452).fillEllipse(x, 118, 230, 74);
-    for (let row = 0; row < 4; row++) {
-      const y = 96 + row * 22;
-      g.fillStyle(row % 2 ? 0x6e3f5c : 0x5c3450).fillRect(0, y, 1280, 24);
-      for (let x = 10 + row * 7; x < 1280; x += 19) {
-        if (this.rng.frac() < 0.12) continue;
-        g.fillStyle(this.rng.pick([0xffc93c, 0x2fb5a8, 0xfff6e6, 0xe0413f, 0x6677dd])).fillRoundedRect(x - 7, y + 10, 14, 15, 5);
-        g.fillStyle(this.rng.pick([0xf2bd96, 0xc47f5c, 0x8a5a44])).fillCircle(x, y + 6, 5.5);
-        g.fillStyle(this.rng.pick([0x2a1208, 0x6b3d1f, 0xd9a441])).fillEllipse(x, y + 2.5, 11, 6);
-      }
-    }
-    g.fillGradientStyle(0xf0d2ab, 0xf0d2ab, 0xd2a47c, 0xd2a47c).fillRect(0, 186, 1280, 534);
-    g.lineStyle(1, 0x9a6d50, 0.3);
-    for (let x = 0; x <= 1280; x += 46) g.lineBetween(x, 186, 640 + (x - 640) * 1.25, 720);
-    for (const x of [250, 1030]) {
-      g.fillStyle(0x7a1f33).fillRoundedRect(x - 150, 178, 300, 30, 8);
-      this.add.text(x, 193, 'WATER POLO FLASH', { fontFamily: 'sans-serif', fontSize: '18px',
-        fontStyle: 'bold', color: '#ffc93c' }).setOrigin(0.5);
-    }
+  nearest(list, o) {
+    return list.reduce((b, p) => !b || Math.hypot(p.x - o.x, p.y - o.y) < Math.hypot(b.x - o.x, b.y - o.y) ? p : b, null);
   }
 
-  drawPool() {
-    const g = this.add.graphics().setDepth(LAYER.floor);
-    const quad = (u0, u1, v0, v1, c, a = 1) => g.fillStyle(c, a)
-      .fillPoints([project(u0, v0), project(u1, v0), project(u1, v1), project(u0, v1)], true);
-    quad(-0.025, 1.025, -0.05, 1.055, 0x9a6d50);
-    quad(-0.018, 1.018, -0.035, 1.038, 0xfff6e6);
-    const tint = Phaser.Display.Color;
-    for (let i = 0; i < 80; i++) {
-      const c = tint.Interpolate.ColorWithColor(tint.ValueToColor(0x08517f), tint.ValueToColor(0x1ea9cc), 79, i);
-      quad(0, 1, i / 80, (i + 1) / 80 + 0.002, tint.GetColor(c.r, c.g, c.b));
-    }
-    for (let v = 0.12; v < 1; v += 0.19) quad(0.04, 0.96, v, v + 0.022, 0x042a4a, 0.35);
-    quad(0.499, 0.501, 0, 1, 0xffffff, 0.6);
+  passTo(from, to) {
+    const d = Math.hypot(to.x - from.x, to.y - from.y);
+    this.charge = null;
+    from.charging = false;
+    this.ball.launch(to.x, to.y, 6, Math.max(0.3, d / SHOT.pass));
   }
 
-  drawRopes() {
-    const color = u => Math.min(u, 1 - u) < 0.08 ? 0xe0413f : Math.min(u, 1 - u) < 0.2 ? 0xffc93c : 0xffffff;
-    const bead = (u, v, c) => {
-      const p = project(u, v), g = this.add.graphics().setDepth(p.y);
-      g.fillStyle(0x042a4a, 0.3).fillEllipse(p.x, p.y + 4, 13, 6);
-      g.fillStyle(c).fillEllipse(p.x, p.y, 13 * p.scale, 9 * p.scale);
-      g.fillStyle(0xffffff, 0.7).fillCircle(p.x - 2, p.y - 2, 1.6);
+  passOrSwitch() {
+    const m = this.me, mates = this.players.filter(p => p.team === 'casa' && p !== m && !p.keeper);
+    if (this.ball.owner !== m) { this.me = this.nearest(mates, this.ball); this.charge = null; return; }
+    const foes = this.players.filter(p => p.team === 'ospiti');
+    const score = p => {
+      const f = this.nearest(foes, p), d = Math.hypot(p.x - m.x, p.y - m.y) || 1;
+      return Math.min(80, Math.hypot(f.x - p.x, f.y - p.y)) + 90 * (p.x - m.x) * m.face / d - d * 0.15;
     };
-    for (let i = 0; i <= 80; i++) { bead(i / 80, 0, color(i / 80)); bead(i / 80, 1, color(i / 80)); }
-    for (let i = 1; i < 28; i++) { bead(0, i / 28, 0xe0413f); bead(1, i / 28, 0xe0413f); }
+    const to = mates.sort((a, b) => score(b) - score(a))[0];
+    this.passTo(m, to);
+    this.me = to;
   }
 
-  drawGoal(u, dir) {
-    const { v0, v1, height: h, depth: d } = GOAL;
-    const back = this.add.graphics().setDepth(project(u, v0).y);
-    const front = this.add.graphics().setDepth(project(u, v1).y);
-    const P = (v, z, t = 0) => project(u + dir * d * t, v, z);
-    const line = (g, a, b, w, c = 0xffffff, al = 1) => g.lineStyle(w, c, al).lineBetween(a.x, a.y, b.x, b.y);
-    for (let i = 0; i <= 12; i++) {
-      const v = v0 + (v1 - v0) * i / 12;
-      line(back, P(v, h), P(v, 0, 1), 1, 0xffffff, 0.6);
-    }
-    for (let i = 1; i <= 7; i++) line(back, P(v0, h * (1 - i / 7), i / 7), P(v1, h * (1 - i / 7), i / 7), 1, 0xffffff, 0.6);
-    for (const [g, v] of [[back, v0], [front, v1]]) {
-      line(g, P(v, 0), P(v, h), 7);
-      line(g, P(v, h), P(v, 0, 1), 3);
-      for (let z = 6; z < h; z += 20) line(g, P(v, z), P(v, z + 10), 7, 0xe0413f);
-    }
-    line(front, P(v0, h), P(v1, h), 7);
+  press() {
+    if (this.pause > 0) return;
+    if (this.ball.owner === this.me) this.charge = 0;
+    else if (this.me.jump <= 0) { this.me.jump = 0.6; this.splash(this.me, 16); }
   }
 
-  makeSwimmers() {
-    const spots = [[0.09, 0.5], [0.3, 0.22], [0.36, 0.5], [0.3, 0.78], [0.43, 0.35], [0.44, 0.68], [0.22, 0.5]];
-    this.swimmers = [0, 1].flatMap(t => spots.map(([u, v], i) => ({
-      u: t ? 1 - u : u, v: t ? v + 0.03 : v, u0: t ? 1 - u : u, face: t ? -1 : 1, moving: false,
-      team: t ? 'ospiti' : 'casa', keeper: i === 0, phase: i + t * 2,
-      g: this.add.graphics(), img: this.add.image(0, 0, 'portiere_casa'),
-      num: this.add.text(0, 0, String(i + 1), { fontFamily: 'monospace', fontSize: '13px', fontStyle: 'bold',
-        color: '#ffe27a' }).setOrigin(0.5) })));
-    this.me = this.swimmers[2];
+  release() {
+    const m = this.me, c = this.charge;
+    this.charge = null;
+    if (c === null || this.ball.owner !== m) return;
+    const k = this.keys, [a, b] = WORLD.mouth;
+    const aim = k.W.isDown || k.UP.isDown ? -1 : k.S.isDown || k.DOWN.isDown ? 1 : Math.random() < 0.5 ? -1 : 1;
+    const gx = WORLD.goalX[1] + 6, d = Math.hypot(gx - this.ball.x, 130 - this.ball.y);
+    m.charging = false;
+    if (c > SHOT.green1) this.ball.launch(gx, 130 + aim * 14, 8, Math.max(0.9, d / 220));   // palombella
+    else if (c >= SHOT.green0) {                                                          // tiro potente
+      this.ball.launch(gx, aim < 0 ? a + 9 : b - 9, 12, d / SHOT.power);
+      this.ball.hot = 1;
+    } else this.ball.launch(gx, 130 + (Math.random() - 0.5) * 50, 0, d / (SHOT.weak * (0.6 + c)));
+    this.splash(m, 24);
   }
 
-  // Sprite: nuoto, palla, portiere, difesa
-  drawSwimmer(s, t) {
-    const p = project(s.u, s.v), me = s === this.me, k = this.keys;
-    let pose = s.keeper ? 'portiere' : s.moving ? 'nuoto' : 'portiere';
-    if (me && k.SPACE.isDown) pose = 'palla';
-    if (me && k.E.isDown) pose = 'difesa';
-    const d = SPRITE[pose], bob = Math.sin(t * (s.moving ? 0.012 : 0.004) + s.phase) * 2.5;
-    s.g.clear().setPosition(p.x, p.y).setDepth(p.y - 1);
-    s.g.fillStyle(0x042a4a, 0.3).fillEllipse(0, 4, 74 * p.scale, 18 * p.scale);
-    if (me) s.g.lineStyle(3, 0xffc93c).strokeEllipse(0, 2, 112 * p.scale, 34 * p.scale);
-    s.img.setTexture(pose + '_' + s.team).setOrigin(s.face < 0 ? 1 - d.ox : d.ox, d.oy)
-      .setFlipX(s.face < 0).setScale(p.scale).setPosition(p.x, p.y + bob).setDepth(p.y);
-    s.num.setPosition(p.x + d.nx * s.face * p.scale, p.y + bob + d.ny * p.scale).setScale(p.scale).setDepth(p.y + 0.1);
+  splash(o, n) {
+    for (let i = 0; i < n; i++) this.drops.push({ x: o.x + (Math.random() - 0.5) * 24, y: o.y + (Math.random() - 0.5) * 10,
+      z: 1, vx: (Math.random() - 0.5) * 50, vz: 30 + Math.random() * 60, size: 1 + (i % 3 === 0) });
   }
 
   update(time, delta) {
+    const dt = Math.min(delta, 33) / 1000, k = this.keys, m = this.me, ball = this.ball;
     this.water.update(time);
-    const k = this.keys, m = this.me, dt = Math.min(delta, 33) / 1000;
-    const dx = (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0);
-    const dy = (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0);
-    const speed = (k.SHIFT.isDown ? 1.7 : 1) * dt / (Math.hypot(dx, dy) || 1);
-    m.u = Phaser.Math.Clamp(m.u + dx * speed * 0.14, 0.03, 0.97);
-    m.v = Phaser.Math.Clamp(m.v + dy * speed * 0.28, 0.04, 0.96);
-    m.moving = !!(dx || dy);
-    if (dx) m.face = dx;
-    this.swimmers.forEach((s, i) => {
-      if (s !== m && i % 7) {          // gli altri si muovono piano; i portieri restano
-        const next = s.u0 + Math.sin(time * 0.0005 + i) * 0.04;
-        s.face = next > s.u ? 1 : -1;
-        s.u = next;
-        s.moving = Math.abs(Math.cos(time * 0.0005 + i)) > 0.5;
+    if (this.pause > 0 && (this.pause -= dt) <= 0) {
+      this.players.forEach(p => Object.assign(p, p.home, { hold: 0 }));
+      ball.reset();
+      ball.owner = this.concede === 'casa' ? this.me = this.players[2] : this.players[9];
+      ball.owner.x = 300;
+      this.msg.setText('');
+    }
+    const dx = (k.D.isDown || k.RIGHT.isDown) - (k.A.isDown || k.LEFT.isDown);
+    const dy = (k.S.isDown || k.DOWN.isDown) - (k.W.isDown || k.UP.isDown);
+    const sprint = k.SHIFT.isDown && (dx || dy) && m.stamina > 1;
+    for (const p of this.players) {
+      p.cool -= dt; p.jump -= dt; p.charging = p === m && this.charge !== null;
+      if (p === m) {
+        const v = (sprint ? 105 : 62) * (p.charging ? 0.3 : 1) * dt / (Math.hypot(dx, dy) || 1);
+        p.x = Phaser.Math.Clamp(p.x + dx * v, 12, 588);
+        p.y = Phaser.Math.Clamp(p.y + dy * v, 8, 252);
+        p.moving = !!(dx || dy);
+        if (dx) p.face = dx;
+        p.stamina = Phaser.Math.Clamp(p.stamina + (sprint ? -35 : 14) * dt, 0, 100);
+        if (sprint && Math.random() < 0.6) this.splash(p, 2);
+      } else if (!p.keeper) {            // movimento provvisorio: l'IA arriva nello Step 2
+        const tx = p.home.x + Math.sin(time * 0.0006 + p.phase) * 22, ty = p.home.y + Math.cos(time * 0.0005 + p.phase) * 10;
+        const d = Math.hypot(tx - p.x, ty - p.y), v = Math.min(1, 40 * dt / (d || 1));
+        p.moving = d > 4 && ball.owner !== p;
+        if (p.moving) { p.face = tx > p.x ? 1 : -1; p.x += (tx - p.x) * v; p.y += (ty - p.y) * v; }
       }
-      this.drawSwimmer(s, time);
+    }
+    if (this.charge !== null) this.charge = ball.owner === m ? Math.min(1, this.charge + SHOT.charge * dt) : null;
+
+    const goal = ball.update(dt);
+    if (goal && this.pause <= 0) {
+      this.score[goal]++;
+      this.concede = goal === 'casa' ? 'ospiti' : 'casa';
+      this.pause = 2;
+      this.msg.setText(`GOL!  ${this.score.casa} - ${this.score.ospiti}`);
+      this.splash(ball, 60);
+      ball.vx = ball.vy = 0;
+    }
+    if (!ball.owner && this.pause <= 0) {          // presa, parata e muro
+      for (const p of this.players) {
+        const reach = p.keeper ? 13 : 11;
+        if (p.cool > 0 || Math.hypot(p.x - ball.x, p.y - ball.y) > reach || ball.z > (p.jump > 0 ? 46 : 20)) continue;
+        if (p.jump > 0 && ball.hot > 0) { ball.vx *= -0.3; ball.vy *= 0.5; ball.hot = 0; p.cool = 0.4; }
+        else { ball.owner = p; p.hold = 0; if (p.team === 'casa') this.me = p; }
+        this.splash(p, 18);
+        break;
+      }
+    }
+    const o = ball.owner;
+    if (o && o.team === 'ospiti') {
+      if (m.cool <= 0 && !o.keeper && Math.hypot(m.x - o.x, m.y - o.y) < 12) { o.cool = 1; ball.owner = m; }
+      else if ((o.hold += dt) > 1.6) this.passTo(o, Phaser.Math.RND.pick(this.players.filter(p => p.team === 'ospiti' && p !== o && !p.keeper)));
+    }
+    this.draw(time, dt);
+  }
+
+  draw(time, dt) {
+    this.under.clear();
+    this.foam.clear();
+    for (const p of this.players) {
+      const s = toScreen(p), me = p === this.me;
+      const pose = p.jump > 0 ? 'difesa' : this.ball.owner === p ? 'palla' : p.moving ? 'nuoto' : 'portiere';
+      const d = SPRITE[pose], bob = Math.round(Math.sin(time * (p.moving ? 0.012 : 0.004) + p.phase));
+      const x = Math.round(s.x), y = Math.round(s.y) + bob;
+      this.under.fillStyle(INK, 0.35).fillEllipse(x, y + 4, 40 * s.scale, 9);
+      if (me) this.under.lineStyle(3, INK).strokeEllipse(x, y + 2, 54, 18).lineStyle(1, 0xffc93c).strokeEllipse(x, y + 2, 54, 18);
+      p.img.setTexture(pose + '_' + p.team).setOrigin(p.face < 0 ? 1 - d.ox : d.ox, d.oy).setFlipX(p.face < 0).setPosition(x, y).setDepth(s.y);
+      p.num.setPosition(x + d.nx * p.face, y + d.ny).setDepth(s.y + 0.1);
+      for (let i = 0; i < 9; i++) {      // schiuma frastagliata
+        const j = Math.floor(time / 120 + i * 7 + p.phase);
+        this.foam.fillStyle(i % 3 ? 0xffffff : 0x9df4ff).fillRect(x - 17 + i * 4 + (j % 3), y + 1 + (j * 5 % 4), 1 + (j % 3 === 0) * 2, 1);
+      }
+    }
+    this.drops = this.drops.filter(q => {
+      q.x += q.vx * dt; q.vz -= WORLD.G * dt; q.z += q.vz * dt;
+      const s = toScreen(q, q.z);
+      this.foam.fillStyle(0xeaffff).fillRect(s.x, s.y, q.size, q.size);
+      return q.z > 0;
+    });
+    this.ball.draw();
+
+    // Barra curva del tiro intorno all'anello + stamina
+    const g = this.bar.clear(), m = this.me, s = toScreen(m);
+    g.fillStyle(INK).fillRect(s.x - 16, s.y + 16, 32, 4);
+    g.fillStyle(m.stamina > 25 ? 0x5dff7a : 0xff4d4d).fillRect(s.x - 15, s.y + 17, 30 * m.stamina / 100, 2);
+    if (this.charge !== null) {
+      const arc = (from, to, w, c) => {
+        g.lineStyle(w, c).beginPath();
+        for (let i = 0; i <= 20; i++) {
+          const a = Math.PI * (1 - (from + (to - from) * i / 20));
+          g[i ? 'lineTo' : 'moveTo'](s.x + Math.cos(a) * 34, s.y + 3 + Math.sin(a) * 13);
+        }
+        g.strokePath();
+      };
+      arc(0, 1, 7, INK);
+      arc(0, SHOT.green0, 4, 0xd93a3a);
+      arc(SHOT.green0, SHOT.green1, 4, 0x3ee65a);
+      arc(SHOT.green1, 1, 4, 0xffc93c);
+      const a = Math.PI * (1 - this.charge);
+      box(g, s.x + Math.cos(a) * 34 - 2, s.y + 3 + Math.sin(a) * 13 - 3, 4, 6, 0xffffff);
+    }
+    // Arbitri che seguono l'azione
+    this.refs.forEach((r, i) => {
+      const tx = Phaser.Math.Clamp(toScreen(this.ball).x + (i ? 40 : -40), 90, 550), d = tx - r.x;
+      r.x = r.x ? r.x + Phaser.Math.Clamp(d, -45 * dt, 45 * dt) : tx;
+      r.y = i ? 346 : 108;
+      Art.referee(r, Math.abs(d) > 2 ? Math.floor(time / 160) % 2 : 0);
     });
   }
 }

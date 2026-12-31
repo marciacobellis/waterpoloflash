@@ -10,7 +10,8 @@ new Phaser.Game({
   parent: 'game',
   width: VIEW.width,
   height: VIEW.height,
-  antialias: true,
+  pixelArt: true,
+  roundPixels: true,
 
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [MainScene],
