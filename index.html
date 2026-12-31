@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Water Polo Flash</title>
+  <style>
+    html, body { margin:0; height:100%; background:#1a0b1e; }
+    #game { width:100%; height:100%; }
+    canvas { image-rendering:pixelated; }
+  </style>
+</head>
+<body>
+  <div id="game"></div>
+  <script>
+    // Se qualcosa non si carica, lo scrive sullo schermo invece di restare viola
+    addEventListener('error', e => {
+      const d = document.createElement('pre');
+      d.style.cssText = 'position:fixed;top:0;left:0;margin:0;padding:8px;background:#fff;color:#900;white-space:pre-wrap';
+      d.textContent = 'Errore: ' + (e.message || 'file non trovato: ' + (e.target.src || ''));
+      document.body.appendChild(d);
+    }, true);
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+  <script src="wpf-config.js"></script>
+  <script src="wpf-acqua.js"></script>
+  <script src="wpf-scena.js"></script>
+  <script src="wpf-avvio.js"></script>
+</body>
+</html>
