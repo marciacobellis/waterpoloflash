@@ -27,7 +27,7 @@ class Player {
     const sprinting = sprint && len > 0 && this.stamina > (this.sprinting ? 0 : S.minToSprint);
     this.sprinting = sprinting;
     this.stamina = clamp(this.stamina + (sprinting ? -S.drain : sprint ? 0 : S.regen) * dt, 0, S.max);
-    const speed = (sprinting ? P.sprintSpeed : P.swimSpeed) * factor;
+    const speed = (sprinting ? P.sprintSpeed : P.swimSpeed) * factor * (0.75 + (this.energy ?? 100) / 400);
     const k = Math.min(1, P.accel * dt);
     this.vx += (dx * speed - this.vx) * k;
     this.vy += (dy * speed - this.vy) * k;

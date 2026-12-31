@@ -146,6 +146,8 @@ const game = {
       if (this.pause <= 0) this.kickoff(this.nextKickoff);
       return;
     }
+    Match.tick(dt);
+    if (this.menu) return;
     this.humans().forEach(t => this.drive(t, dt));
 
     AI.update(this, dt);
@@ -235,7 +237,7 @@ const game = {
 
   drawPool() {
     const p = CONFIG.pool, G = CONFIG.goal;
-    this.rect(0, 0, canvas.width, canvas.height, '#10194a');
+    this.rect(0, 0, canvas.width, canvas.height, '#4a0f1c');
     this.rect(p.x, p.y, p.w, p.h, '#0e8fb8');
     ctx.strokeStyle = 'rgba(255,255,255,0.09)';
     ctx.lineWidth = 3;
@@ -252,6 +254,17 @@ const game = {
         this.rect(x - 4, p.y - 12, 8, 12, color);
         this.rect(x - 4, p.y + p.h, 8, 12, color);
       }
+    }
+    // Pubblico e corsie galleggianti
+    for (let x = 8; x < canvas.width; x += 18) {
+      for (const y of [12, 28, canvas.height - 22, canvas.height - 8]) {
+        this.circle(x + (y % 3) * 4, y, 6, ['#ffc93c', '#c22f3a', '#fff3dc', '#7a2036'][(x * 7 + y) % 4]);
+      }
+    }
+    for (let x = p.x; x <= p.x + p.w; x += 16) {
+      const edge = x - p.x, color = edge < 70 || edge > p.w - 70 ? '#e8333f' : (edge / 16 | 0) % 2 ? '#fff3dc' : '#ffc93c';
+      this.circle(x, p.y - 4, 4, color);
+      this.circle(x, p.y + p.h + 4, 4, color);
     }
     // Porte con rete
     for (const [gx, dir] of [[p.x, -1], [p.x + p.w, 1]]) {
@@ -287,7 +300,7 @@ const game = {
     ctx.font = 'bold 14px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(p.number, p.x, p.y + 1);
+    ctx.fillText(p.cap ?? p.number, p.x, p.y + 1);
   },
 
   drawBars() {
@@ -317,6 +330,7 @@ const game = {
       ctx.fillStyle = '#ffd23f';
       ctx.fillText(this.message, 500, 90);
     }
+    Match.hud();
     $('score-home').textContent = this.score.home;
     $('score-away').textContent = this.score.away;
     $('clock').textContent = Math.max(0, Math.ceil(this.shotClock));

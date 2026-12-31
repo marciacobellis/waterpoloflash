@@ -34,5 +34,5 @@ const Teams = {
 };
 Teams.draw();
 Teams.show(true);
-$('play').onclick = e => { e.target.blur(); Teams.show(false); game.score = { home: 0, away: 0 }; game.kickoff('home'); };
+$('play').onclick = e => { e.target.blur(); Teams.show(false); game.score = { home: 0, away: 0 }; Match.reset(); game.kickoff('home'); };
 $('teams').onclick = e => { e.target.blur(); if (game.mode === 'cpu') Teams.show(true); };

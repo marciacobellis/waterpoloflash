@@ -3,26 +3,48 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pallanuoto Arcade</title>
+  <title>Water Polo Flash</title>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <section id="home">
+    <img src="logo.jpg" alt="Water Polo Flash, il gioco">
+    <div class="panel">
+      <p id="hello">Benvenuto in vasca</p>
+      <button id="h-cpu">Contro il computer</button>
+      <button id="h-friend">Sfida un amico</button>
+      <button id="h-profile">Il tuo profilo</button>
+      <div id="profile" hidden>
+        <label for="nick">Soprannome (resta solo in questo browser)</label>
+        <input id="nick" maxlength="12">
+        <button id="save">Salva</button>
+      </div>
+    </div>
+  </section>
   <main>
     <header id="hud">
       <div class="team home"><span id="name-home">Casa</span> <b id="score-home">0</b></div>
-      <div id="clock-box"><b id="clock">30</b><span id="possession">Possesso</span></div>
+      <div id="clock-box"><b id="clock">30</b><span id="possession">Possesso</span><span id="qtime"></span></div>
       <div class="team away"><b id="score-away">0</b> <span id="name-away">Ospiti</span></div>
     </header>
     <nav id="net">
       <button id="host">Crea partita online</button>
       <input id="code" maxlength="5" placeholder="CODICE">
       <button id="join">Entra</button>
+      <button id="go-home">Home</button>
       <button id="teams">Squadre</button>
+      <button id="pause">Pausa (P)</button>
       <span id="status">Stai giocando contro il computer</span>
     </nav>
     <div id="stage">
       <canvas id="game" width="1000" height="600"></canvas>
+      <section id="pause-menu" hidden>
+        <h2 id="pause-title"></h2><p id="pause-score"></p>
+        <div id="subs"><p>Cambi: scegli chi esce, poi chi entra</p>
+          <div id="on-field" class="row"></div><p>Panchina</p><div id="on-bench" class="row"></div></div>
+        <button id="resume">Riprendi</button>
+      </section>
       <section id="menu">
         <h2>La tua squadra</h2><div id="pick-home" class="clubs"></div>
         <h2>Avversari</h2><div id="pick-away" class="clubs"></div>
@@ -44,5 +66,7 @@
   <script src="game.js"></script>
   <script src="net.js"></script>
   <script src="teams.js"></script>
+  <script src="home.js"></script>
+  <script src="match.js"></script>
 </body>
 </html>

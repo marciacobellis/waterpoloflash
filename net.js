@@ -44,7 +44,7 @@ const Net = {
       game.mode = mode;
       game.myTeam = mode === 'host' ? 'home' : 'away';
       keys.home = {}; keys.away = {};
-      game.score = { home: 0, away: 0 };
+      game.score = { home: 0, away: 0 }; Match.reset();
       game.pause = 0;
       game.kickoff('home');
       this.status(text);
@@ -63,7 +63,7 @@ const Net = {
     game.mode = 'cpu';
     game.myTeam = 'home';
     keys.home = {}; keys.away = {};
-    if (wasOnline) { game.score = { home: 0, away: 0 }; game.pause = 0; game.kickoff('home'); }
+    if (wasOnline) { game.score = { home: 0, away: 0 }; Match.reset(); game.pause = 0; game.kickoff('home'); }
   },
 
   // Chi ospita invia una fotografia dello stato circa 30 volte al secondo
@@ -76,7 +76,7 @@ const Net = {
       b: [r(game.ball.x), r(game.ball.y)],
       c: game.players.indexOf(game.controlled.away),
       ch: game.charge.away || null,
-      tm: Teams.pick, s: game.score, clock: game.shotClock, pos: game.possession, msg: game.message, msgT: game.messageT,
+      tm: Teams.pick, s: game.score, clock: game.shotClock, mt: [Match.q, Match.t], pos: game.possession, msg: game.message, msgT: game.messageT,
     });
   },
 
@@ -90,6 +90,7 @@ const Net = {
     game.charge.away = d.ch;
     Teams.pick = d.tm;
     Teams.names();
+    [Match.q, Match.t] = d.mt;
     Object.assign(game, { score: d.s, shotClock: d.clock, possession: d.pos, message: d.msg, messageT: d.msgT });
   },
 };
