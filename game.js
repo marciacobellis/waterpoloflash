@@ -246,6 +246,7 @@ const game = {
       for (let x = p.x; x <= p.x + p.w; x += 16) ctx.lineTo(x, y + Math.sin(x / 35 + this.time * 2 + y) * 4);
       ctx.stroke();
     }
+    this.drawWater();
     // Linee di riferimento: metà campo, 2 m (rosso), 5 m (giallo)
     this.rect(p.x + p.w / 2 - 1, p.y, 2, p.h, 'rgba(255,255,255,0.6)');
     for (const [off, color] of [[70, '#ff4d4d'], [175, '#ffd23f']]) {
@@ -318,9 +319,10 @@ const game = {
 
   render() {
     this.drawPool();
-    this.players.forEach(p => this.drawPlayer(p));
+    this.hand = null;
+    [...this.players].sort((a, b) => a.y - b.y).forEach(p => this.drawPlayer(p));
     const b = this.ball;
-    this.circle(b.x, b.y, b.radius, '#ffd23f', '#7a4b00');
+    this.circle(this.hand?.x ?? b.x, this.hand?.y ?? b.y, b.radius, '#ffd23f', '#7a4b00');
     this.drawBars();
     if (this.messageT > 0) {
       ctx.font = '22px "Press Start 2P", monospace';
