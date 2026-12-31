@@ -13,20 +13,29 @@ function line(g, a, b, w, c) {
 const Art = {
   arena(s) {
     const g = s.add.graphics(), rnd = new Phaser.Math.RandomDataGenerator(['lido']);
-    [0x140a2e, 0x2b1145, 0x55194f, 0x8c2650, 0xc8484a].forEach((c, i) => g.fillStyle(c).fillRect(0, i * 8, 640, 8));
-    const shirts = [[0xd93a3a, 0x8f1f2c], [0xffc93c, 0xc4871b], [0x2fa89a, 0x1b6a66], [0x4a5fc4, 0x2c3a80], [0xf2e8d8, 0xb6a896]];
-    for (let row = 0; row < 4; row++) {
-      const y = 36 + row * 14;
-      g.fillStyle(0x1d0d22).fillRect(0, y, 640, 14);
-      g.fillStyle(0x452444).fillRect(0, y + 11, 640, 3);
-      for (let x = 5 + (row % 2) * 6; x < 640; x += 12) {
-        if (x % 160 < 14 || rnd.frac() < 0.08) continue;   // scalinate
-        const [c, d] = rnd.pick(shirts), up = rnd.frac() < 0.2 ? 2 : 0;
-        box(g, x, y + 7 - up, 8, 6, c, d);
-        box(g, x + 1, y + 1 - up, 6, 5, rnd.pick([0xeeb089, 0xb8744f, 0x80513c]));
-        g.fillStyle(rnd.pick([INK, 0x6b3d1f, 0xd9a441])).fillRect(x + 1, y + 1 - up, 6, 2);
-        if (up) { g.fillStyle(c).fillRect(x - 2, y + 1, 2, 6).fillRect(x + 8, y + 1, 2, 6); }
+    g.fillStyle(0x0b0716).fillRect(0, 0, 640, 93);
+    const shirts = [0x6e2030, 0x7d5a1e, 0x1e5a58, 0x27336a, 0x6c6470];
+    for (let row = 0; row < 5; row++) {
+      const y = 16 + row * 15;
+      g.fillStyle(0x17101f + row * 0x040204).fillRect(0, y, 640, 15);
+      g.fillStyle(0x3a2a48).fillRect(0, y + 13, 640, 2);
+      for (let x = 3 + (row % 2) * 5; x < 640; x += 11) {
+        if (x % 128 < 12) { g.fillStyle(0x4a3a58).fillRect(x, y + 4, 9, 2).fillRect(x, y + 10, 9, 2); continue; }
+        const c = rnd.pick(shirts), skin = rnd.pick([0xb9805e, 0x8d5a40, 0x6a412e]);
+        box(g, x, y + 8, 7, 5, c);
+        box(g, x + 1, y + 2, 5, 5, skin);
+        g.fillStyle(rnd.pick([INK, 0x4a2a14, 0x9a7430])).fillRect(x + 1, y + 2, 5, 2);
+        if (rnd.frac() < 0.16) g.fillStyle(skin).fillRect(x - 2, y + 1, 2, 8).fillRect(x + 7, y + 1, 2, 8);
       }
+    }
+    for (const [x, text, c] of [[30, 'FORZA FLASH!', 0x8f1d33], [500, 'ORCHE ORCHE', 0x1c3290]]) {
+      box(g, x, 56, 110, 13, c);
+      s.add.text(x + 55, 63, text, { fontFamily: 'monospace', fontSize: '10px', color: '#fff6e6' }).setOrigin(0.5);
+    }
+    for (const x of [70, 170, 470, 570]) {
+      for (const [r, al] of [[26, 0.07], [16, 0.14], [9, 0.25]]) g.fillStyle(0xfff2b0, al).fillCircle(x, 12, r);
+      box(g, x - 10, 8, 20, 8, 0x555066);
+      for (let i = 0; i < 4; i++) g.fillStyle(0xfffbe0).fillRect(x - 9 + i * 5, 10, 3, 4);
     }
     g.fillStyle(0xd9ae82).fillRect(0, 93, 640, 267);
     for (let y = 93; y < 360; y += 10) for (let x = (y % 20); x < 640; x += 20) g.fillStyle(0xc4956b).fillRect(x, y, 10, 10);
@@ -49,8 +58,20 @@ const Art = {
       box(g, p.x - 7, p.y - 7, 14, 9, 0x8c9bb0, 0x5d6b80);
       box(g, p.x - 8, p.y - 10, 16, 3, 0xf2e8d8);
     }
+    box(g, 270, 84, 100, 18, 0x3a1020, 0x2a0a18);            // tavolo giuria luminoso
+    for (let x = 276; x < 366; x += 8) g.fillStyle(x % 16 < 8 ? 0x5dff7a : 0xffc93c).fillRect(x, 89, 4, 3);
+    for (const x of [62, 578]) for (const y of [100, 312]) {  // scalette
+      g.fillStyle(0xdfe8f2).fillRect(x - 6, y, 2, 20).fillRect(x + 5, y, 2, 20);
+      for (let i = 4; i < 20; i += 5) g.fillRect(x - 6, y + i, 12, 1);
+    }
     this.water(s);
     this.ropes(s);
+    const l = s.add.graphics().setDepth(1500);
+    for (const u of [0.015, 0.985]) for (const v of [0, 0.95]) {
+      const p = project(u, v);
+      for (const dx of [-5, 5]) box(l, p.x + dx, p.y - 14, 2, 18, 0xcfd8e6);
+      for (let y = -9; y < 3; y += 5) l.fillStyle(0xcfd8e6).fillRect(p.x - 3, p.y + y, 8, 2);
+    }
     this.goal(s, 0.05, -1);
     this.goal(s, 0.95, 1);
   },

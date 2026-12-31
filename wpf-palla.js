@@ -7,11 +7,12 @@ class Ball {
     this.trail = [];
     this.reset();
   }
-  reset() { Object.assign(this, { x: 300, y: 130, z: 0, vx: 0, vy: 0, vz: 0, owner: null, hot: 0, trail: [] }); }
+  reset() { Object.assign(this, { x: 300, y: 130, z: 0, vx: 0, vy: 0, vz: 0, owner: null, hot: 0, shot: false, last: null, trail: [], shot: null, last: 'casa' }); }
   // Lancio verso (tx, ty, tz) con tempo di volo T
   launch(tx, ty, tz, T) {
     if (this.owner) this.owner.cool = 0.5;
     this.owner = null;
+    this.shot = null;
     this.vx = (tx - this.x) / T;
     this.vy = (ty - this.y) / T;
     this.vz = (tz - this.z) / T + WORLD.G * T / 2;
@@ -44,6 +45,8 @@ class Ball {
       if (post && this.z < WORLD.barZ + 4 || bar) { this.vx *= -0.55; this.x = oldX; }
       else if (inward && this.y > a && this.y < b && this.z < WORLD.barZ) return gx < 300 ? 'ospiti' : 'casa';
     }
+    const inMouth = this.y > WORLD.mouth[0] && this.y < WORLD.mouth[1];
+    if (!inMouth && (this.x < 14 || this.x > 586)) return this.x < 300 ? 'fuori-sx' : 'fuori-dx';
     if (this.x < 4 || this.x > 596) { this.x = Phaser.Math.Clamp(this.x, 4, 596); this.vx *= -0.5; }
     if (this.y < 4 || this.y > 256) { this.y = Phaser.Math.Clamp(this.y, 4, 256); this.vy *= -0.5; }
     return null;

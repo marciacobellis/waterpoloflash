@@ -5,7 +5,7 @@ Promise.all(Object.entries(SPRITE).flatMap(([pose, d]) => ['casa', 'ospiti'].map
   img.src = d[team];
   return img.decode();
 }))).then(() => {
-new Phaser.Game({
+window.WPF = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   width: VIEW.width,
