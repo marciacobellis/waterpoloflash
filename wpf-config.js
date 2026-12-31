@@ -1,23 +1,9 @@
-const VIEW = { width: 640, height: 360 };
-
-// Vasca in coordinate logiche: u = lunghezza (0..1), v = profondità (0 lontano, 1 vicino)
-const POOL = {
-  farY: 112, nearY: 318,        // bordo lontano e vicino sullo schermo
-  farHalf: 250, nearHalf: 300,  // mezza larghezza: crea la prospettiva
-};
-
-const GOAL = { v0: 0.37, v1: 0.63, height: 38, depth: 0.045 };
-
-// Profondità di disegno. Gli oggetti "in acqua" usano depth = y (100..330)
+const VIEW = { width: 1280, height: 720 };
+// u = lunghezza vasca (0..1), v = profondità (0 lontano, 1 vicino)
+const POOL = { farY: 232, nearY: 640, farHalf: 505, nearHalf: 605 };
+const GOAL = { v0: 0.37, v1: 0.63, height: 78, depth: 0.04 };
 const LAYER = { backdrop: 0, floor: 10, caustics: 20, shadows: 30, foam: 2000, front: 3000 };
 
-const COLORS = {
-  water: 0x1596b8, waterDeep: 0x0b5f8a, deck: 0xe8c9a0, deckShade: 0xb98d6b,
-  burgundy: 0x7a1f33, gold: 0xffc93c, white: 0xfff6e6, red: 0xe0413f,
-};
-
-// Da coordinate di vasca a coordinate schermo; z = altezza sull'acqua in pixel.
-// Servirà anche a giocatori e palla.
 function project(u, v, z = 0) {
   const half = POOL.farHalf + (POOL.nearHalf - POOL.farHalf) * v;
   const ground = POOL.farY + (POOL.nearY - POOL.farY) * v;

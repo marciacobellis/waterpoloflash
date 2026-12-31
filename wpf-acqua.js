@@ -1,5 +1,5 @@
 
-const TILE = 64;
+const TILE = 128;
 
 // Caustiche: una texture ripetibile generata al volo, due strati che scorrono.
 class WaterEffect {
@@ -10,10 +10,10 @@ class WaterEffect {
     const mask = shape.createGeometryMask();
 
     const h = POOL.nearY - POOL.farY;
-    this.layers = [0.28, 0.16].map((alpha, i) => scene.add
+    this.layers = [0.2, 0.12].map((alpha, i) => scene.add
       .tileSprite(0, POOL.farY, VIEW.width, h, 'caustics')
       .setOrigin(0)
-      .setTileScale(i ? 1.7 : 1, i ? 0.9 : 0.55)   // schiacciate per la prospettiva
+      .setTileScale(i ? 1.6 : 1, i ? 0.8 : 0.55)   // schiacciate per la prospettiva
       .setAlpha(alpha)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(LAYER.caustics)
@@ -31,8 +31,8 @@ class WaterEffect {
           Math.sin(2 * T * x + 1.4 * Math.sin(T * y)) +
           Math.sin(3 * T * y + 1.4 * Math.sin(2 * T * x)) +
           Math.sin(2 * T * (x + y)));
-        if (n < 0.45) {
-          ctx.fillStyle = n < 0.18 ? '#c8fbff' : '#4fc4dd';
+        if (n < 0.2) {
+          ctx.fillStyle = n < 0.07 ? '#c8fbff' : '#4fc4dd';
           ctx.fillRect(x, y, 1, 1);
         }
       }
